@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography paho-mqtt amqtt ziglang
+      - run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Test images match their generator
+        run: python3 tools/make_test_images.py && git diff --exit-code tests/test_image.h
+      - run: make test vectors
+      - run: make mqtt
+      - run: make opt
+      - run: make sanitize
+      - run: make test CC=clang
+      - run: make arm
